@@ -41,7 +41,7 @@ jobs:
       - name: Accept Android SDK licenses and pre-install SDK 37
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0" || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install dependencies
         run: |
@@ -99,6 +99,15 @@ jobs:
           fi
 
           npx cap sync android
+
+          # Ensure adaptive launcher icon background exists even if asset generation
+          # omits this resource. Android resource linking requires this mipmap.
+          mkdir -p android/app/src/main/res/mipmap
+          cat > android/app/src/main/res/mipmap/ic_launcher_background.xml << 'EOF'
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <solid android:color="#1E1B4B" />
+          </shape>
+          EOF
 
       - name: Build Debug APK
         working-directory: android
