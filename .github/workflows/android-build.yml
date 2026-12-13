@@ -13,6 +13,10 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    # GitHub does not allow the secrets context directly in a step-level "if".
+    # Evaluate secret availability here, then use the env context below.
+    env:
+      HAS_ANDROID_SIGNING: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
 
     steps:
       - name: Checkout repository
@@ -71,7 +75,7 @@ jobs:
           for (const tag of perms) {
             const nameMatch = tag.match(/android:name="([^"]+)"/);
             if (nameMatch && !xml.includes(nameMatch[1])) {
-              xml = xml.replace('<application', `    ${tag}\n    <application`);
+              xml = xml.replace('<application', `    ${tag}\\n    <application`);
             }
           }
           fs.writeFileSync(manifestPath, xml, 'utf8');
@@ -79,7 +83,7 @@ jobs:
           const gradlePropsPath = path.join('android', 'gradle.properties');
           if (fs.existsSync(gradlePropsPath)) {
             let props = fs.readFileSync(gradlePropsPath, 'utf8');
-            props = props.replace(/org\.gradle\.jvmargs=.*/, 'org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8');
+            props = props.replace(/org\\.gradle\\.jvmargs=.*/, 'org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8');
             fs.writeFileSync(gradlePropsPath, props, 'utf8');
           }
           EOF
@@ -109,7 +113,7 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Build & Sign Release APK (when signing secrets are configured)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        if: ${{ env.HAS_ANDROID_SIGNING == 'true' }}
         working-directory: android
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -118,15 +122,15 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/release-keystore.jks
-          ./gradlew assembleRelease --no-daemon --stacktrace \
-            -Pandroid.injected.signing.store.file="$(pwd)/app/release-keystore.jks" \
-            -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
+          ./gradlew assembleRelease --no-daemon --stacktrace \\
+            -Pandroid.injected.signing.store.file="$(pwd)/app/release-keystore.jks" \\
+            -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \\
+            -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \\
             -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
           rm -f app/release-keystore.jks
 
       - name: Upload Signed Release APK
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        if: ${{ env.HAS_ANDROID_SIGNING == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: prismart-release-apk
