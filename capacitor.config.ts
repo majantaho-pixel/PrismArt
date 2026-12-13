@@ -1,4 +1,6 @@
-const config = {
+import type { CapacitorConfig } from '@capacitor/cli';
+
+const config: CapacitorConfig = {
   appId: 'com.prismart.coloring',
   appName: 'PrismArt',
   webDir: 'dist',
@@ -15,11 +17,6 @@ const config = {
       backgroundColor: '#1E1B4B',
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,
-    },
-    StatusBar: {
-      overlaysWebView: true,
-      style: 'DARK',
-      backgroundColor: '#1E1B4B',
     },
   },
 };

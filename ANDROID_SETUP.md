@@ -19,9 +19,9 @@ npm run preview
 ## 2. Packaging for Android APK (Capacitor)
 
 ### Prerequisites
-- Node.js 20+
+- Node.js 24+ (required by Capacitor 9 CLI)
 - JDK 21
-- Android Studio / Android SDK (API 34+ recommended, `minSdk` 29 / Android 10+)
+- Android Studio / Android SDK (API 34+ / 37 recommended, `minSdk` 26 / Android 8.0+)
 
 ### Add & Sync Android Project
 ```bash

@@ -7,6 +7,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -15,11 +18,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: 'npm'
+          node-version: '24'
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -27,42 +29,78 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses and pre-install SDK 37
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0" || true
+
       - name: Install dependencies
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Run TypeScript check and production build
         run: |
           npm run lint
           npm run build
 
-      - name: Initialize Android platform & configure permissions
+      - name: Initialize Android project, icons, and permissions
         run: |
-          npm install --no-save @capacitor/cli @capacitor/android
           if [ ! -d "android" ]; then
             npx cap add android
           fi
-          node -e "
-            const fs = require('fs');
-            const manifestPath = 'android/app/src/main/AndroidManifest.xml';
-            let xml = fs.readFileSync(manifestPath, 'utf8');
-            const perms = [
-              '<uses-permission android:name=\"android.permission.CAMERA\" />',
-              '<uses-permission android:name=\"android.permission.READ_MEDIA_IMAGES\" />',
-              '<uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\" />'
-            ];
-            for (const p of perms) {
-              const nameMatch = p.match(/android:name=\"([^\"]+)\"/)[1];
-              if (!xml.includes(nameMatch)) {
-                xml = xml.replace('<application', '    ' + p + '\n    <application');
-              }
+
+          node << 'EOF'
+          const fs = require('fs');
+          const path = require('path');
+
+          const manifestPath = path.join('android', 'app', 'src', 'main', 'AndroidManifest.xml');
+          let xml = fs.readFileSync(manifestPath, 'utf8');
+          const perms = [
+            '<uses-permission android:name="android.permission.CAMERA" />',
+            '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
+            '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+            '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
+          ];
+          for (const tag of perms) {
+            const nameMatch = tag.match(/android:name="([^"]+)"/);
+            if (nameMatch && !xml.includes(nameMatch[1])) {
+              xml = xml.replace('<application', `    ${tag}\n    <application`);
             }
-            fs.writeFileSync(manifestPath, xml);
-          "
+          }
+          fs.writeFileSync(manifestPath, xml, 'utf8');
+
+          const gradlePropsPath = path.join('android', 'gradle.properties');
+          if (fs.existsSync(gradlePropsPath)) {
+            let props = fs.readFileSync(gradlePropsPath, 'utf8');
+            props = props.replace(/org\.gradle\.jvmargs=.*/, 'org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8');
+            fs.writeFileSync(gradlePropsPath, props, 'utf8');
+          }
+          EOF
+
+          if [ -f "public/pwa-512x512.png" ]; then
+            mkdir -p assets
+            cp public/pwa-512x512.png assets/icon-only.png
+            cp public/pwa-512x512.png assets/splash.png
+            if [ -f "public/pwa-maskable-512x512.png" ]; then
+              cp public/pwa-maskable-512x512.png assets/icon-foreground.png
+            fi
+            npx --yes @capacitor/assets generate --android --iconBackgroundColor '#1E1B4B' --splashBackgroundColor '#1E1B4B' || true
+          fi
+
           npx cap sync android
 
       - name: Build Debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
@@ -80,7 +118,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/release-keystore.jks
-          ./gradlew assembleRelease \
+          ./gradlew assembleRelease --no-daemon --stacktrace \
             -Pandroid.injected.signing.store.file="$(pwd)/app/release-keystore.jks" \
             -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
