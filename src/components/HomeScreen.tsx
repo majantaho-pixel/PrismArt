@@ -1,207 +1,346 @@
-import React from 'react';
-import { Camera, FolderHeart, Grid, Play, Sparkles, Star } from 'lucide-react';
-import { ALL_BUILT_IN_PICTURES, BUILT_IN_BY_ID, CATEGORIES, getDailyPicture } from '@/src/data/pictures';
+import React, { useEffect, useState } from 'react';
+import {
+  Award,
+  Camera,
+  FolderHeart,
+  Grid,
+  Image as ImageIcon,
+  Play,
+  Settings,
+  Sparkles,
+  Star,
+  Trophy,
+} from 'lucide-react';
+import { ALL_BUILT_IN_PICTURES, BUILT_IN_BY_ID, getDailyPicture } from '@/src/data/pictures';
+import {
+  resolveWelcomeArtworkUrl,
+  WelcomeArtworkItem,
+} from '@/src/data/welcomeArtworks';
 import { Language, TRANSLATIONS } from '@/src/i18n/translations';
-import { BuiltInPicture, ProjectRecord } from '@/src/types/coloring';
+import { AppScreen, BuiltInPicture, ProjectRecord } from '@/src/types/coloring';
 import { soundEngine } from '@/src/utils/audio';
 import { PictureThumbnail } from './PictureThumbnail';
-import { PWAInstallButton } from './PWAInstallButton';
+import { PrismLogo } from './PrismLogo';
 
 interface HomeScreenProps {
   language: Language;
   starsTotal: number;
   projects: ProjectRecord[];
-  onStartBuiltIn: (picture: BuiltInPicture) => void;
+  importedPhotoCount: number;
+  welcomeArtwork: WelcomeArtworkItem;
+  onStartBuiltIn: (picture: BuiltInPicture, existing?: ProjectRecord) => void;
   onResumeProject: (project: ProjectRecord) => void;
-  onNavigate: (screen: 'gallery' | 'photos' | 'creations') => void;
+  onNavigate: (screen: Exclude<AppScreen, 'play'>, subTab?: string) => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   language,
   starsTotal,
   projects,
+  importedPhotoCount,
+  welcomeArtwork,
   onStartBuiltIn,
   onResumeProject,
   onNavigate,
 }) => {
   const t = TRANSLATIONS[language];
   const dailyPicture = getDailyPicture();
-  const latestProject = projects[0];
-  const recentProjects = projects.slice(0, 8);
-
   const dailyExisting = projects.find((p) => p.builtInId === dailyPicture.id);
+  const unfinishedProject = projects.find((p) => p.completionPercent < 100);
+  const recentProjects = projects.slice(0, 10);
+
+  const [miniCharUrl, setMiniCharUrl] = useState<string>(welcomeArtwork.imageUrl || '');
+
+  useEffect(() => {
+    let active = true;
+    resolveWelcomeArtworkUrl(welcomeArtwork).then((url) => {
+      if (active && url) setMiniCharUrl(url);
+    });
+    return () => {
+      active = false;
+    };
+  }, [welcomeArtwork]);
+
+  const gameMenuTiles: Array<{
+    id: string;
+    title: string;
+    subtitle: string;
+    icon: React.ReactNode;
+    bg: string;
+    iconColor: string;
+    onClick: () => void;
+  }> = [
+    {
+      id: 'gallery',
+      title: t.explorePictures,
+      subtitle: `${ALL_BUILT_IN_PICTURES.length} ${t.hd3dLabel}`,
+      icon: <Grid className="w-6 h-6" />,
+      bg: 'bg-sky-100 dark:bg-sky-900/40',
+      iconColor: 'text-sky-600 dark:text-sky-300',
+      onClick: () => onNavigate('gallery'),
+    },
+    {
+      id: 'photo-art',
+      title: t.createFromPhoto,
+      subtitle: t.photoToArtSub,
+      icon: <Camera className="w-6 h-6" />,
+      bg: 'bg-amber-100 dark:bg-amber-900/40',
+      iconColor: 'text-amber-600 dark:text-amber-300',
+      onClick: () => onNavigate('photos', 'studio'),
+    },
+    {
+      id: 'creations',
+      title: t.viewCreations,
+      subtitle: `${projects.length} ${t.projectsSaved}`,
+      icon: <FolderHeart className="w-6 h-6" />,
+      bg: 'bg-emerald-100 dark:bg-emerald-900/40',
+      iconColor: 'text-emerald-600 dark:text-emerald-300',
+      onClick: () => onNavigate('creations'),
+    },
+    {
+      id: 'my-photos',
+      title: t.myPhotos,
+      subtitle: `${importedPhotoCount} ${t.photosSaved}`,
+      icon: <ImageIcon className="w-6 h-6" />,
+      bg: 'bg-rose-100 dark:bg-rose-900/40',
+      iconColor: 'text-rose-600 dark:text-rose-300',
+      onClick: () => onNavigate('photos', 'originals'),
+    },
+    {
+      id: 'challenges',
+      title: t.dailyChallenges,
+      subtitle: t.dailyChallengesSub,
+      icon: <Trophy className="w-6 h-6" />,
+      bg: 'bg-violet-100 dark:bg-violet-900/40',
+      iconColor: 'text-violet-600 dark:text-violet-300',
+      onClick: () => onNavigate('challenges', 'daily'),
+    },
+    {
+      id: 'rewards',
+      title: t.rewardsTitle,
+      subtitle: t.rewardsSub,
+      icon: <Award className="w-6 h-6" />,
+      bg: 'bg-pink-100 dark:bg-pink-900/40',
+      iconColor: 'text-pink-600 dark:text-pink-300',
+      onClick: () => onNavigate('challenges', 'rewards'),
+    },
+  ];
+
+  const unfinishedBuiltIn = unfinishedProject?.builtInId
+    ? BUILT_IN_BY_ID[unfinishedProject.builtInId]
+    : undefined;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 space-y-6">
-      {/* Hero Banner with Custom PrismArt Logo + Primary Start Action */}
-      <section
-        className="rounded-3xl p-5 sm:p-7 border shadow-sm flex flex-col md:flex-row items-center justify-between gap-6"
-        style={{ backgroundColor: 'var(--cj-surface)', borderColor: 'var(--cj-border)' }}
-      >
-        <div className="flex-1 text-center md:text-start space-y-3">
-          <div className="flex items-center justify-center md:justify-start gap-3">
-            {/* Sleek PrismArt Geometric Prism SVG Logo */}
-            <svg viewBox="0 0 64 64" className="w-12 h-12 shrink-0" aria-hidden="true">
-              <defs>
-                <linearGradient id="prismBg" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#0F172A" />
-                  <stop offset="100%" stopColor="#1E293B" />
-                </linearGradient>
-              </defs>
-              <rect width="64" height="64" rx="18" fill="url(#prismBg)" />
-              <polygon points="32,10 12,48 32,40" fill="#38BDF8" />
-              <polygon points="32,10 52,48 32,40" fill="#A855F7" />
-              <polygon points="12,48 32,40 52,48 32,54" fill="#F43F5E" />
-              <polygon points="32,10 24,28 32,40 40,28" fill="#FDE047" opacity="0.92" />
-            </svg>
-            <div>
-              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-                {t.appName}
-              </h1>
-              <p className="text-sm font-semibold" style={{ color: 'var(--cj-muted)' }}>
-                {t.tagline}
-              </p>
+    <div className="max-w-4xl mx-auto px-4 pt-3 pb-6 space-y-5 animate-screen-in">
+      {/* Native Mobile Game Top Bar */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <PrismLogo className="w-10 h-10 shrink-0" />
+          <div className="min-w-0">
+            <div className="font-display font-bold text-xl leading-none truncate">
+              {t.appName}
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-2">
-            <button
-              onClick={() => {
-                soundEngine.playClick();
-                if (latestProject) {
-                  onResumeProject(latestProject);
-                } else {
-                  onStartBuiltIn(dailyPicture);
-                }
-              }}
-              className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl text-white font-display font-bold text-base shadow-md transition-transform active:scale-95"
-              style={{ backgroundColor: 'var(--cj-accent)' }}
-            >
-              <Play className="w-5 h-5 fill-current" />
-              <span>{latestProject ? t.continueLast : t.startColoring}</span>
-            </button>
-
-            <PWAInstallButton language={language} />
-
-            <div className="flex items-center gap-1.5 text-sm font-bold tabular-nums px-2">
-              <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
-              <span>{starsTotal}</span>
-              <span style={{ color: 'var(--cj-muted)' }}>{t.totalStars}</span>
+            <div className="text-[11px] font-semibold truncate mt-0.5" style={{ color: 'var(--cj-muted)' }}>
+              {t.tagline}
             </div>
           </div>
         </div>
 
-        {/* Daily Coloring Featured Card */}
-        <button
-          onClick={() => {
-            soundEngine.playClick();
-            if (dailyExisting) {
-              onResumeProject(dailyExisting);
-            } else {
-              onStartBuiltIn(dailyPicture);
-            }
-          }}
-          className="w-full md:w-72 rounded-2xl p-4 border text-start transition-transform hover:-translate-y-0.5 active:scale-98 flex items-center gap-4"
-          style={{ backgroundColor: 'var(--cj-surface-alt)', borderColor: 'var(--cj-border)' }}
-        >
-          <div className="w-24 h-24 rounded-2xl overflow-hidden bg-white border border-slate-200 shrink-0 shadow-sm">
-            <PictureThumbnail
-              picture={dailyPicture}
-              filledRegions={dailyExisting?.filledRegions}
-              previewColored={!dailyExisting}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => {
+              soundEngine.playClick();
+              onNavigate('challenges', 'rewards');
+            }}
+            className="h-11 px-3.5 rounded-2xl border flex items-center gap-1.5 font-display font-bold text-sm tabular-nums shadow-xs active:scale-95 transition-transform"
+            style={{ backgroundColor: 'var(--cj-surface)', borderColor: 'var(--cj-border)' }}
+            aria-label={t.totalStars}
+          >
+            <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+            <span>{starsTotal}</span>
+          </button>
+
+          <button
+            onClick={() => {
+              soundEngine.playClick();
+              onNavigate('settings');
+            }}
+            className="w-11 h-11 rounded-2xl border flex items-center justify-center shadow-xs active:scale-95 transition-transform"
+            style={{ backgroundColor: 'var(--cj-surface)', borderColor: 'var(--cj-border)' }}
+            aria-label={t.settings}
+          >
+            <Settings className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Welcome Greeting Banner with Small Rotating 3D Character */}
+      <section
+        className="rounded-3xl p-4 sm:p-5 border shadow-sm flex items-center justify-between gap-4"
+        style={{ backgroundColor: 'var(--cj-surface)', borderColor: 'var(--cj-border)' }}
+      >
+        <div className="min-w-0 flex-1 space-y-1">
+          <h1 className="font-display font-bold text-xl sm:text-2xl leading-tight text-balance">
+            {t.welcomeHeroTitle}
+          </h1>
+          <p className="text-xs sm:text-sm font-semibold" style={{ color: 'var(--cj-muted)' }}>
+            {t.welcomeHeroSub}
+          </p>
+        </div>
+        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border shrink-0 shadow-sm bg-slate-900" style={{ borderColor: 'var(--cj-border)' }}>
+          {miniCharUrl && (
+            <img
+              src={miniCharUrl}
+              alt={language === 'ur' ? welcomeArtwork.titleUr : welcomeArtwork.title}
+              className="w-full h-full object-cover object-top"
+              referrerPolicy="no-referrer"
             />
+          )}
+        </div>
+      </section>
+
+      {/* Continue Playing Card (if unfinished project exists) */}
+      {unfinishedProject && (
+        <section
+          className="rounded-3xl p-4 border shadow-sm flex items-center gap-4"
+          style={{ backgroundColor: 'var(--cj-surface)', borderColor: 'var(--cj-border)' }}
+        >
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-white border border-slate-200 shrink-0">
+            {unfinishedProject.thumbnailDataUrl ? (
+              <img
+                src={unfinishedProject.thumbnailDataUrl}
+                alt={unfinishedProject.name}
+                className="w-full h-full object-contain"
+                referrerPolicy="no-referrer"
+              />
+            ) : unfinishedBuiltIn ? (
+              <PictureThumbnail picture={unfinishedBuiltIn} filledRegions={unfinishedProject.filledRegions} />
+            ) : null}
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400">
+
+          <div className="min-w-0 flex-1 space-y-2">
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--cj-accent)' }}>
+                {t.continuePlaying}
+              </div>
+              <div className="font-display font-bold text-base sm:text-lg truncate">
+                {unfinishedBuiltIn && language === 'ur' ? unfinishedBuiltIn.titleUr : unfinishedProject.name}
+              </div>
+              <div className="text-xs font-semibold tabular-nums" style={{ color: 'var(--cj-muted)' }}>
+                {unfinishedProject.completionPercent}% {t.completePercent}
+              </div>
+            </div>
+
+            <div className="h-2 w-full rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700">
+              <div
+                className="h-full rounded-full transition-all"
+                style={{
+                  width: `${unfinishedProject.completionPercent}%`,
+                  backgroundColor: 'var(--cj-accent)',
+                }}
+              />
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              soundEngine.playClick();
+              onResumeProject(unfinishedProject);
+            }}
+            className="shrink-0 h-11 px-4 rounded-2xl text-white font-display font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform whitespace-nowrap"
+            style={{ backgroundColor: 'var(--cj-accent)' }}
+          >
+            <Play className="w-4 h-4 fill-current" />
+            <span>{t.continuePlaying}</span>
+          </button>
+        </section>
+      )}
+
+      {/* Daily Artwork Featured Card */}
+      <section
+        className="rounded-3xl p-4 sm:p-5 border shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-4"
+        style={{ backgroundColor: 'var(--cj-surface-alt)', borderColor: 'var(--cj-border)' }}
+      >
+        <div className="w-full sm:w-32 h-40 sm:h-32 rounded-2xl overflow-hidden bg-white border border-slate-200 shrink-0 shadow-xs">
+          <PictureThumbnail
+            picture={dailyPicture}
+            filledRegions={dailyExisting?.filledRegions}
+            previewColored={!dailyExisting}
+          />
+        </div>
+
+        <div className="min-w-0 flex-1 flex flex-col justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400">
               <Sparkles className="w-3.5 h-3.5" />
               <span>{t.dailyColoring}</span>
             </div>
-            <div className="font-display font-bold text-lg truncate mt-0.5">
+            <h2 className="font-display font-bold text-xl truncate mt-0.5">
               {language === 'ur' ? dailyPicture.titleUr : dailyPicture.title}
-            </div>
-            <div className="text-xs mt-1 tabular-nums" style={{ color: 'var(--cj-muted)' }}>
-              {dailyPicture.kind === 'hd3d' || dailyPicture.kind === 'cgi3d' ? (
-                <span>{t.hd3dLabel}</span>
-              ) : (
-                <>
-                  {dailyPicture.regions.length} {t.regionsLabel}
-                  <span className="mx-1.5">·</span>
-                  {dailyPicture.palette.length} {t.colorsLabel}
-                </>
-              )}
-            </div>
+            </h2>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--cj-muted)' }}>
+              {t.dailySub}
+            </p>
           </div>
-        </button>
+
+          <div>
+            <button
+              onClick={() => {
+                soundEngine.playClick();
+                if (dailyExisting) {
+                  onResumeProject(dailyExisting);
+                } else {
+                  onStartBuiltIn(dailyPicture);
+                }
+              }}
+              className="w-full sm:w-auto h-11 px-5 rounded-2xl text-white font-display font-bold text-sm inline-flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform"
+              style={{ backgroundColor: 'var(--cj-accent)' }}
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span>{dailyExisting ? t.continuePlaying : t.startColoring}</span>
+            </button>
+          </div>
+        </div>
       </section>
 
-      {/* Primary Quick Navigation Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <button
-          onClick={() => {
-            soundEngine.playClick();
-            onNavigate('gallery');
-          }}
-          className="rounded-3xl p-5 border text-start transition-transform hover:-translate-y-0.5 active:scale-98 flex items-center gap-4"
-          style={{ backgroundColor: 'var(--cj-surface)', borderColor: 'var(--cj-border)' }}
-        >
-          <div className="w-14 h-14 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
-            <Grid className="w-7 h-7" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="font-display font-bold text-lg truncate">{t.explorePictures}</h2>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--cj-muted)' }}>
-              {CATEGORIES.length} · {ALL_BUILT_IN_PICTURES.length} 3D
-            </p>
-          </div>
-        </button>
-
-        <button
-          onClick={() => {
-            soundEngine.playClick();
-            onNavigate('photos');
-          }}
-          className="rounded-3xl p-5 border text-start transition-transform hover:-translate-y-0.5 active:scale-98 flex items-center gap-4"
-          style={{ backgroundColor: 'var(--cj-surface)', borderColor: 'var(--cj-border)' }}
-        >
-          <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-            <Camera className="w-7 h-7" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="font-display font-bold text-lg truncate">{t.createFromPhoto}</h2>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--cj-muted)' }}>
-              JPG · PNG · WEBP
-            </p>
-          </div>
-        </button>
-
-        <button
-          onClick={() => {
-            soundEngine.playClick();
-            onNavigate('creations');
-          }}
-          className="rounded-3xl p-5 border text-start transition-transform hover:-translate-y-0.5 active:scale-98 flex items-center gap-4"
-          style={{ backgroundColor: 'var(--cj-surface)', borderColor: 'var(--cj-border)' }}
-        >
-          <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-            <FolderHeart className="w-7 h-7" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="font-display font-bold text-lg truncate">{t.viewCreations}</h2>
-            <p className="text-xs mt-0.5 tabular-nums" style={{ color: 'var(--cj-muted)' }}>
-              {projects.length} {t.projectsSaved}
-            </p>
-          </div>
-        </button>
+      {/* Main 2-Column Game Menu */}
+      <section className="grid grid-cols-2 gap-3 sm:gap-4">
+        {gameMenuTiles.map((tile) => (
+          <button
+            key={tile.id}
+            onClick={() => {
+              soundEngine.playClick();
+              tile.onClick();
+            }}
+            className="rounded-3xl p-4 border text-start shadow-xs transition-transform active:scale-[0.97] hover:-translate-y-0.5 flex flex-col justify-between gap-3 min-h-[116px]"
+            style={{ backgroundColor: 'var(--cj-surface)', borderColor: 'var(--cj-border)' }}
+          >
+            <div className={`w-12 h-12 rounded-2xl ${tile.bg} ${tile.iconColor} flex items-center justify-center shrink-0`}>
+              {tile.icon}
+            </div>
+            <div className="min-w-0">
+              <div className="font-display font-bold text-base leading-snug truncate">
+                {tile.title}
+              </div>
+              <div className="text-xs font-semibold truncate mt-0.5" style={{ color: 'var(--cj-muted)' }}>
+                {tile.subtitle}
+              </div>
+            </div>
+          </button>
+        ))}
       </section>
 
-      {/* Recently Played */}
+      {/* Recently Played Horizontal Carousel */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-display font-bold text-xl">{t.recentlyPlayed}</h2>
+          <h2 className="font-display font-bold text-lg sm:text-xl">{t.recentlyPlayed}</h2>
           {recentProjects.length > 0 && (
             <button
-              onClick={() => onNavigate('creations')}
-              className="text-sm font-bold hover:underline"
+              onClick={() => {
+                soundEngine.playClick();
+                onNavigate('creations');
+              }}
+              className="text-xs font-bold px-2 py-1"
               style={{ color: 'var(--cj-accent)' }}
             >
               {t.viewCreations}
@@ -221,9 +360,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {t.noRecent}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          <div className="no-scrollbar flex items-stretch gap-3 overflow-x-auto pb-1">
             {recentProjects.map((proj) => {
               const bi = proj.builtInId ? BUILT_IN_BY_ID[proj.builtInId] : undefined;
+              const isDone = proj.completionPercent >= 100;
               return (
                 <button
                   key={proj.id}
@@ -231,7 +371,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     soundEngine.playClick();
                     onResumeProject(proj);
                   }}
-                  className="rounded-2xl p-3 border text-start transition-transform hover:-translate-y-0.5 active:scale-98 flex flex-col"
+                  className="w-36 shrink-0 rounded-2xl p-2.5 border text-start transition-transform active:scale-95 flex flex-col"
                   style={{ backgroundColor: 'var(--cj-surface)', borderColor: 'var(--cj-border)' }}
                 >
                   <div className="aspect-square w-full rounded-xl overflow-hidden bg-white border border-slate-200 mb-2">
@@ -246,11 +386,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       <PictureThumbnail picture={bi} filledRegions={proj.filledRegions} />
                     ) : null}
                   </div>
-                  <div className="font-display font-bold text-sm truncate">
+                  <div className="font-display font-bold text-xs truncate">
                     {bi && language === 'ur' ? bi.titleUr : proj.name}
                   </div>
-                  <div className="text-xs tabular-nums mt-0.5" style={{ color: 'var(--cj-muted)' }}>
-                    {proj.completionPercent}% {t.completePercent}
+                  <div className="text-[11px] font-semibold tabular-nums mt-0.5" style={{ color: 'var(--cj-muted)' }}>
+                    {proj.completionPercent}% · {isDone ? t.statusCompleted : t.statusInProgress}
                   </div>
                 </button>
               );

@@ -1,6 +1,6 @@
-# PrismArt — Android & PWA Setup Guide
+# PrismArt — Android & Offline APK Setup Guide
 
-PrismArt is built as an offline-first React + Vite + TypeScript application using locally bundled fonts, 55+ built-in 3D coloring artworks, IndexedDB persistence, a Web Worker local photo-to-3D animation engine, PWA precaching, and Capacitor Android readiness.
+**PrismArt — 3D Color by Number Studio** (*Imagine • Color • Create*) is built as an offline-first Android coloring game using locally bundled fonts, 125+ built-in 3D coloring artworks across 13 categories, 12 rotating welcome scenes, 10 bundled background music tracks, IndexedDB persistence, a Web Worker local photo-to-3D coloring engine, PWA precaching, and Capacitor Android integration.
 
 ## 1. Local Web & PWA Development
 
@@ -16,12 +16,12 @@ npm run build
 npm run preview
 ```
 
-## 2. Packaging for Android (Capacitor)
+## 2. Packaging for Android APK (Capacitor)
 
 ### Prerequisites
 - Node.js 20+
 - JDK 21
-- Android Studio / Android SDK (API 34+ recommended, minSdk 29 / Android 10+)
+- Android Studio / Android SDK (API 34+ recommended, `minSdk` 29 / Android 10+)
 
 ### Add & Sync Android Project
 ```bash
@@ -32,7 +32,7 @@ npx cap sync android
 ```
 
 ### Required Android Permissions (`android/app/src/main/AndroidManifest.xml`)
-Ensure the following permissions are present for camera photo capture and gallery access on Android 10+:
+Ensure the following permissions are present for camera photo capture and gallery photo import on Android 10+:
 
 ```xml
 <uses-permission android:name="android.permission.CAMERA" />
@@ -41,12 +41,12 @@ Ensure the following permissions are present for camera photo capture and galler
 ```
 
 ### App Icon & Splash Screen
-Copy `public/pwa-512x512.png` to your Android mipmap/drawable resources or run `@capacitor/assets`:
+Generate adaptive Android launcher icons and splash screens matching PrismArt's deep indigo launch screen (`#1E1B4B`):
 ```bash
-npx @capacitor/assets generate --iconBackgroundColor '#FFF9F5' --splashBackgroundColor '#FFF9F5'
+npx @capacitor/assets generate --iconBackgroundColor '#1E1B4B' --splashBackgroundColor '#1E1B4B'
 ```
 
-### Build APK Locally
+### Build Debug APK Locally
 ```bash
 cd android
 ./gradlew assembleDebug
@@ -55,7 +55,7 @@ Output APK: `android/app/build/outputs/apk/debug/app-debug.apk`
 
 ## 3. Automated GitHub Actions APK Builds
 
-The included workflow at `.github/workflows/android-build.yml` automatically builds `prismart-debug-apk` on every push or pull request.
+Because Android SDK / Gradle are not installed inside web preview containers, the included workflow at `.github/workflows/android-build.yml` automatically compiles `prismart-debug-apk` on GitHub Actions on every push or pull request (and via manual `workflow_dispatch`).
 
 To also enable **Signed Release APK** builds, add these optional Repository Secrets in GitHub Settings → Secrets and variables → Actions:
 - `ANDROID_KEYSTORE_BASE64`: Base64-encoded `.jks` keystore file

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Download, RotateCcw, Share2, Star, X } from 'lucide-react';
+import { ArrowRight, Download, Eye, Home, RotateCcw, Share2, Star, X } from 'lucide-react';
 import { Language, TRANSLATIONS } from '@/src/i18n/translations';
 
 interface CompletionModalProps {
@@ -12,6 +12,8 @@ interface CompletionModalProps {
   onReplay: () => void;
   onSavePng: () => void;
   onShare: () => void;
+  onNextArtwork: () => void;
+  onReturnHome: () => void;
   onClose: () => void;
 }
 
@@ -25,6 +27,8 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
   onReplay,
   onSavePng,
   onShare,
+  onNextArtwork,
+  onReturnHome,
   onClose,
 }) => {
   const t = TRANSLATIONS[language];
@@ -80,13 +84,10 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55">
-      <canvas
-        ref={confettiRef}
-        className="pointer-events-none fixed inset-0 z-0"
-      />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+      <canvas ref={confettiRef} className="pointer-events-none fixed inset-0 z-0" />
       <div
-        className="relative z-10 w-full max-w-md rounded-3xl p-6 shadow-2xl border"
+        className="relative z-10 w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl border"
         style={{
           backgroundColor: 'var(--cj-surface)',
           borderColor: 'var(--cj-border)',
@@ -95,7 +96,7 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
       >
         <button
           onClick={onClose}
-          aria-label={t.cancel}
+          aria-label={t.viewArtwork}
           className="absolute top-4 end-4 w-10 h-10 rounded-full flex items-center justify-center hover:opacity-80 transition-opacity"
           style={{ backgroundColor: 'var(--cj-surface-alt)' }}
         >
@@ -117,12 +118,12 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
           </div>
 
           <h2 className="font-display text-2xl font-bold">{t.completeTitle}</h2>
-          <p className="text-sm mt-1" style={{ color: 'var(--cj-muted)' }}>
+          <p className="text-xs sm:text-sm mt-1" style={{ color: 'var(--cj-muted)' }}>
             {t.completeSub}
           </p>
 
           <div
-            className="mt-4 w-52 h-52 rounded-2xl overflow-hidden border shadow-sm bg-white flex items-center justify-center"
+            className="mt-4 w-44 h-44 sm:w-48 sm:h-48 rounded-2xl overflow-hidden border shadow-sm bg-white flex items-center justify-center"
             style={{ borderColor: 'var(--cj-border)' }}
           >
             {previewImageUrl ? (
@@ -135,11 +136,11 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
             ) : null}
           </div>
 
-          <div className="mt-3 text-sm font-semibold tabular-nums">
+          <div className="mt-3 text-xs sm:text-sm font-semibold tabular-nums">
             <span>{artworkName}</span>
             <span className="mx-2 opacity-40">·</span>
             <span className="text-emerald-600 dark:text-emerald-400">
-              {completionPercent}% {t.completePercent}
+              {completionPercent}%
             </span>
             <span className="mx-2 opacity-40">·</span>
             <span className="text-amber-600 dark:text-amber-400">
@@ -147,34 +148,58 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
             </span>
           </div>
 
-          <div className="mt-5 grid grid-cols-3 gap-2.5 w-full">
+          {/* Primary Requested Post-Completion Actions */}
+          <div className="mt-4 grid grid-cols-2 gap-2.5 w-full">
             <button
-              onClick={onReplay}
-              className="flex items-center justify-center gap-1.5 py-3 px-3 rounded-2xl font-bold text-sm transition-transform active:scale-95 whitespace-nowrap"
+              onClick={onClose}
+              className="h-11 flex items-center justify-center gap-1.5 px-3 rounded-2xl font-bold text-xs sm:text-sm active:scale-95 transition-transform"
               style={{
                 backgroundColor: 'var(--cj-surface-alt)',
                 color: 'var(--cj-text)',
               }}
             >
-              <RotateCcw className="w-4 h-4 shrink-0" />
-              <span className="truncate">{t.replay}</span>
-            </button>
-
-            <button
-              onClick={onSavePng}
-              className="flex items-center justify-center gap-1.5 py-3 px-3 rounded-2xl font-bold text-sm text-white bg-emerald-500 hover:bg-emerald-600 transition-transform active:scale-95 whitespace-nowrap"
-            >
-              <Download className="w-4 h-4 shrink-0" />
-              <span className="truncate">{t.saveExport}</span>
+              <Eye className="w-4 h-4 shrink-0" />
+              <span className="truncate">{t.viewArtwork}</span>
             </button>
 
             <button
               onClick={onShare}
-              className="flex items-center justify-center gap-1.5 py-3 px-3 rounded-2xl font-bold text-sm text-white transition-transform active:scale-95 whitespace-nowrap"
-              style={{ backgroundColor: 'var(--cj-accent)' }}
+              className="h-11 flex items-center justify-center gap-1.5 px-3 rounded-2xl font-bold text-xs sm:text-sm text-white bg-emerald-500 hover:bg-emerald-600 active:scale-95 transition-transform"
             >
               <Share2 className="w-4 h-4 shrink-0" />
               <span className="truncate">{t.shareArt}</span>
+            </button>
+
+            <button
+              onClick={onNextArtwork}
+              className="h-11 flex items-center justify-center gap-1.5 px-3 rounded-2xl font-bold text-xs sm:text-sm text-white active:scale-95 transition-transform"
+              style={{ backgroundColor: 'var(--cj-accent)' }}
+            >
+              <ArrowRight className="w-4 h-4 shrink-0" />
+              <span className="truncate">{t.nextArtwork}</span>
+            </button>
+
+            <button
+              onClick={onReturnHome}
+              className="h-11 flex items-center justify-center gap-1.5 px-3 rounded-2xl font-bold text-xs sm:text-sm active:scale-95 transition-transform"
+              style={{
+                backgroundColor: 'var(--cj-surface-alt)',
+                color: 'var(--cj-text)',
+              }}
+            >
+              <Home className="w-4 h-4 shrink-0" />
+              <span className="truncate">{t.returnHome}</span>
+            </button>
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-center gap-4 text-xs font-bold" style={{ color: 'var(--cj-muted)' }}>
+            <button onClick={onSavePng} className="inline-flex items-center gap-1 py-1 hover:opacity-100">
+              <Download className="w-3.5 h-3.5" />
+              <span>{t.saveExport}</span>
+            </button>
+            <button onClick={onReplay} className="inline-flex items-center gap-1 py-1 hover:opacity-100">
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>{t.replay}</span>
             </button>
           </div>
         </div>

@@ -4,17 +4,22 @@ const config = {
   webDir: 'dist',
   android: {
     allowMixedContent: false,
-    backgroundColor: '#FFF9F5',
+    backgroundColor: '#1E1B4B',
     captureInput: true,
     webContentsDebuggingEnabled: false,
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 1200,
+      launchShowDuration: 900,
       launchAutoHide: false,
-      backgroundColor: '#FFF9F5',
+      backgroundColor: '#1E1B4B',
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,
+    },
+    StatusBar: {
+      overlaysWebView: true,
+      style: 'DARK',
+      backgroundColor: '#1E1B4B',
     },
   },
 };

@@ -48,12 +48,12 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <div className="max-w-5xl mx-auto px-4 pt-3 pb-6 space-y-4 animate-screen-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold">{t.myCreations}</h1>
+        <h1 className="font-display text-xl sm:text-2xl font-bold">{t.myCreations}</h1>
 
         <div
-          className="flex items-center p-1 rounded-xl overflow-x-auto"
+          className="no-scrollbar flex items-center p-1 rounded-2xl overflow-x-auto"
           style={{ backgroundColor: 'var(--cj-surface-alt)' }}
         >
           {(
@@ -70,7 +70,7 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
                 soundEngine.playClick();
                 setFilter(key);
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
                 filter === key ? 'bg-white text-slate-900 shadow-sm' : 'opacity-75'
               }`}
             >
@@ -92,14 +92,15 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
           {t.noCreations}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {filtered.map((proj) => {
             const bi = proj.builtInId ? BUILT_IN_BY_ID[proj.builtInId] : undefined;
             const dateStr = new Date(proj.updatedAt).toLocaleDateString();
+            const isComplete = proj.completionPercent >= 100;
             return (
               <div
                 key={proj.id}
-                className="rounded-3xl p-4 border flex flex-col gap-3 shadow-sm"
+                className="rounded-3xl p-4 border flex flex-col gap-3 shadow-xs"
                 style={{ backgroundColor: 'var(--cj-surface)', borderColor: 'var(--cj-border)' }}
               >
                 <div className="flex items-center gap-3.5">
@@ -108,7 +109,7 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
                       soundEngine.playClick();
                       onResumeProject(proj);
                     }}
-                    className="w-24 h-24 rounded-2xl overflow-hidden bg-white border border-slate-200 shrink-0"
+                    className="w-24 h-24 rounded-2xl overflow-hidden bg-white border border-slate-200 shrink-0 active:scale-95 transition-transform"
                   >
                     {proj.thumbnailDataUrl ? (
                       <img
@@ -123,12 +124,14 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
                   </button>
 
                   <div className="min-w-0 flex-1">
-                    <div className="font-display font-bold text-base truncate">{proj.name}</div>
+                    <div className="font-display font-bold text-base truncate">
+                      {bi && language === 'ur' ? bi.titleUr : proj.name}
+                    </div>
                     <div className="text-xs mt-0.5 tabular-nums" style={{ color: 'var(--cj-muted)' }}>
                       <span>{dateStr}</span>
                       <span className="mx-1.5">·</span>
                       <span>
-                        {proj.completionPercent}% {t.completePercent}
+                        {proj.completionPercent}% · {isComplete ? t.statusCompleted : t.statusInProgress}
                       </span>
                     </div>
 
@@ -147,13 +150,12 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
                       </div>
                     )}
 
-                    {/* Progress Bar */}
                     <div className="mt-2 h-2 w-full rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700">
                       <div
                         className="h-full rounded-full transition-all"
                         style={{
                           width: `${proj.completionPercent}%`,
-                          backgroundColor: proj.completionPercent >= 100 ? '#10B981' : 'var(--cj-accent)',
+                          backgroundColor: isComplete ? '#10B981' : 'var(--cj-accent)',
                         }}
                       />
                     </div>
@@ -166,11 +168,11 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
                       soundEngine.playClick();
                       onResumeProject(proj);
                     }}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold text-white"
+                    className="flex-1 h-11 inline-flex items-center justify-center gap-1.5 px-3 rounded-2xl text-xs font-bold text-white active:scale-95 transition-transform"
                     style={{ backgroundColor: 'var(--cj-accent)' }}
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>{t.resume}</span>
+                    <span className="truncate">{isComplete ? t.openProject : t.resume}</span>
                   </button>
 
                   <button
@@ -181,7 +183,7 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
                     }}
                     aria-label={t.rename}
                     title={t.rename}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center"
+                    className="w-11 h-11 rounded-2xl flex items-center justify-center active:scale-95 transition-transform"
                     style={{ backgroundColor: 'var(--cj-surface-alt)' }}
                   >
                     <Edit3 className="w-4 h-4" />
@@ -194,7 +196,7 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
                     }}
                     aria-label={t.duplicate}
                     title={t.duplicate}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center"
+                    className="w-11 h-11 rounded-2xl flex items-center justify-center active:scale-95 transition-transform"
                     style={{ backgroundColor: 'var(--cj-surface-alt)' }}
                   >
                     <Copy className="w-4 h-4" />
@@ -204,7 +206,7 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
                     onClick={() => handleExport(proj, false)}
                     aria-label={t.exportPng}
                     title={t.exportPng}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center"
+                    className="w-11 h-11 rounded-2xl flex items-center justify-center active:scale-95 transition-transform"
                     style={{ backgroundColor: 'var(--cj-surface-alt)' }}
                   >
                     <Download className="w-4 h-4" />
@@ -214,7 +216,7 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
                     onClick={() => handleExport(proj, true)}
                     aria-label={t.shareArt}
                     title={t.shareArt}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center"
+                    className="w-11 h-11 rounded-2xl flex items-center justify-center active:scale-95 transition-transform"
                     style={{ backgroundColor: 'var(--cj-surface-alt)' }}
                   >
                     <Share2 className="w-4 h-4" />
@@ -227,7 +229,7 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
                     }}
                     aria-label={t.delete}
                     title={t.delete}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center text-rose-500"
+                    className="w-11 h-11 rounded-2xl flex items-center justify-center text-rose-500 active:scale-95 transition-transform"
                     style={{ backgroundColor: 'var(--cj-surface-alt)' }}
                   >
                     <Trash2 className="w-4 h-4" />
@@ -265,7 +267,7 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
             <div className="mt-4 flex justify-end gap-2">
               <button
                 onClick={() => setRenameTarget(null)}
-                className="px-4 py-2 rounded-xl text-sm font-bold"
+                className="px-4 py-2.5 rounded-xl text-sm font-bold"
                 style={{ backgroundColor: 'var(--cj-surface-alt)' }}
               >
                 {t.cancel}
@@ -276,10 +278,10 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
                   if (trimmed) onRenameProject(renameTarget.id, trimmed);
                   setRenameTarget(null);
                 }}
-                className="px-4 py-2 rounded-xl text-sm font-bold text-white"
+                className="px-4 py-2.5 rounded-xl text-sm font-bold text-white"
                 style={{ backgroundColor: 'var(--cj-accent)' }}
               >
-                {t.saveExport.split(' ')[0]}
+                {t.confirm.split(',')[0]}
               </button>
             </div>
           </div>
@@ -304,7 +306,7 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
             <div className="mt-5 flex justify-end gap-2">
               <button
                 onClick={() => setDeleteTargetId(null)}
-                className="px-4 py-2 rounded-xl text-sm font-bold"
+                className="px-4 py-2.5 rounded-xl text-sm font-bold"
                 style={{ backgroundColor: 'var(--cj-surface-alt)' }}
               >
                 {t.cancel}
@@ -314,7 +316,7 @@ export const CreationsScreen: React.FC<CreationsScreenProps> = ({
                   onDeleteProject(deleteTargetId);
                   setDeleteTargetId(null);
                 }}
-                className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-rose-500 hover:bg-rose-600"
+                className="px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-rose-500 hover:bg-rose-600"
               >
                 {t.delete}
               </button>

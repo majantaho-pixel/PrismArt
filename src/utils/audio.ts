@@ -2,7 +2,8 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
-  private soundEnabled = false;
+  private soundEnabled = true;
+  private effectsVolume = 0.75;
   private vibrationEnabled = true;
 
   private ensureContext(): AudioContext | null {
@@ -18,13 +19,20 @@ class SoundEngine {
     return this.ctx;
   }
 
-  public configure(opts: { soundEnabled: boolean; vibrationEnabled: boolean }) {
+  public configure(opts: { soundEnabled: boolean; effectsVolume?: number; vibrationEnabled: boolean }) {
     this.soundEnabled = opts.soundEnabled;
+    if (typeof opts.effectsVolume === 'number') {
+      this.effectsVolume = Math.max(0, Math.min(1, opts.effectsVolume));
+    }
     this.vibrationEnabled = opts.vibrationEnabled;
   }
 
+  private scaledGain(base: number): number {
+    return Math.max(0.001, base * this.effectsVolume);
+  }
+
   public playClick() {
-    if (!this.soundEnabled) return;
+    if (!this.soundEnabled || this.effectsVolume <= 0) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -33,7 +41,7 @@ class SoundEngine {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(520, now);
     osc.frequency.exponentialRampToValueAtTime(680, now + 0.06);
-    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.setValueAtTime(this.scaledGain(0.08), now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -45,7 +53,7 @@ class SoundEngine {
     if (this.vibrationEnabled) {
       this.triggerHaptic('light');
     }
-    if (!this.soundEnabled) return;
+    if (!this.soundEnabled || this.effectsVolume <= 0) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const notes = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5];
@@ -56,7 +64,7 @@ class SoundEngine {
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(freq * 0.85, now);
     osc.frequency.exponentialRampToValueAtTime(freq, now + 0.09);
-    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.setValueAtTime(this.scaledGain(0.14), now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -68,7 +76,7 @@ class SoundEngine {
     if (this.vibrationEnabled) {
       this.triggerHaptic('medium');
     }
-    if (!this.soundEnabled) return;
+    if (!this.soundEnabled || this.effectsVolume <= 0) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -77,7 +85,7 @@ class SoundEngine {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(240, now);
     osc.frequency.linearRampToValueAtTime(190, now + 0.12);
-    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.setValueAtTime(this.scaledGain(0.08), now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -86,7 +94,7 @@ class SoundEngine {
   }
 
   public playHint() {
-    if (!this.soundEnabled) return;
+    if (!this.soundEnabled || this.effectsVolume <= 0) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -95,7 +103,7 @@ class SoundEngine {
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-      gain.gain.setValueAtTime(0.09, now + idx * 0.06);
+      gain.gain.setValueAtTime(this.scaledGain(0.09), now + idx * 0.06);
       gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.18);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -108,7 +116,7 @@ class SoundEngine {
     if (this.vibrationEnabled) {
       this.triggerHaptic('heavy');
     }
-    if (!this.soundEnabled) return;
+    if (!this.soundEnabled || this.effectsVolume <= 0) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -119,7 +127,7 @@ class SoundEngine {
       osc.type = 'triangle';
       const t = now + i * 0.1;
       osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.setValueAtTime(this.scaledGain(0.14), t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
       osc.connect(gain);
       gain.connect(ctx.destination);

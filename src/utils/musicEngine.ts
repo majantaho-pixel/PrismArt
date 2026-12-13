@@ -150,6 +150,7 @@ class MusicEngine {
 
   private enabled = true;
   private volume = 0.55;
+  private autoRotation = true;
   private isPlaying = false;
   private pausedByBackground = false;
   private initialized = false;
@@ -259,9 +260,12 @@ class MusicEngine {
     window.addEventListener('keydown', unlock, { passive: true });
   }
 
-  public initSession(opts: { enabled: boolean; volume: number }): void {
+  public initSession(opts: { enabled: boolean; volume: number; autoRotation?: boolean }): void {
     this.enabled = opts.enabled;
     this.volume = Math.max(0, Math.min(1, opts.volume));
+    if (typeof opts.autoRotation === 'boolean') {
+      this.autoRotation = opts.autoRotation;
+    }
     if (!this.initialized) {
       this.initialized = true;
       this.rotation = this.loadRotationState();
@@ -278,14 +282,17 @@ class MusicEngine {
     this.emit();
   }
 
-  public updatePreferences(opts: { enabled: boolean; volume: number }): void {
+  public updatePreferences(opts: { enabled: boolean; volume: number; autoRotation?: boolean }): void {
     const prevEnabled = this.enabled;
     const clampedVol = Math.max(0, Math.min(1, opts.volume));
     this.enabled = opts.enabled;
     this.volume = clampedVol;
+    if (typeof opts.autoRotation === 'boolean') {
+      this.autoRotation = opts.autoRotation;
+    }
 
     if (!this.initialized) {
-      this.initSession({ enabled: this.enabled, volume: this.volume });
+      this.initSession({ enabled: this.enabled, volume: this.volume, autoRotation: this.autoRotation });
       return;
     }
 
@@ -307,10 +314,13 @@ class MusicEngine {
    * Called ONLY when a new coloring picture opens or the user taps Next Track.
    * Never resets on region fill, zoom, color select, undo, or hint.
    */
-  public rotateToNextTrack(): MusicTrackMeta {
+  public rotateToNextTrack(manual = false): MusicTrackMeta {
     if (!this.initialized) {
       this.rotation = this.loadRotationState();
       this.initialized = true;
+    }
+    if (!manual && !this.autoRotation) {
+      return TRACK_BY_ID.get(this.rotation.currentTrackId) || MUSIC_TRACKS[0];
     }
     const nextId = this.pickNextTrackFromCycle(this.rotation.currentTrackId);
     if (this.enabled && !document.hidden) {

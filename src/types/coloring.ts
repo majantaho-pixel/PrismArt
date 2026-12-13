@@ -107,17 +107,51 @@ export interface ProjectRecord {
   photoData?: PhotoProjectData;
 }
 
+export interface ImportedPhotoRecord {
+  id: string;
+  name: string;
+  createdAt: number;
+  originalDataUrl: string;
+  generatedDataUrl?: string;
+  sketchPreviewUrl?: string;
+  projectId?: string;
+}
+
 export type AppTheme = 'pastel-sky' | 'sunny-meadow' | 'lavender-dream' | 'midnight-studio';
+export type ThemeMode = 'light' | 'dark' | 'system';
+export type DisplayDensity = 'comfortable' | 'compact';
+export type HintPreference = 'zoom' | 'highlight';
 
 export interface AppSettings {
   language: 'en' | 'ur';
   soundEnabled: boolean;
+  effectsVolume: number;
   musicEnabled: boolean;
   musicVolume: number;
+  autoMusicRotation: boolean;
   vibrationEnabled: boolean;
   theme: AppTheme;
+  themeMode: ThemeMode;
+  displayDensity: DisplayDensity;
+  defaultMode: 'number' | 'free';
   showNumbersDefault: boolean;
+  autoSave: boolean;
+  animationsEnabled: boolean;
+  hintPreference: HintPreference;
   starsTotal: number;
+  favoriteIds: string[];
+  regionsColoredTotal: number;
+  dailyRegionsCount: number;
+  dailyRegionsDate: string;
+  claimedDailyChallenges: Record<string, string[]>;
+  unlockedBadges: string[];
 }
 
-export type AppScreen = 'home' | 'gallery' | 'photos' | 'creations' | 'settings' | 'play';
+export type AppScreen =
+  | 'home'
+  | 'gallery'
+  | 'photos'
+  | 'creations'
+  | 'challenges'
+  | 'settings'
+  | 'play';

@@ -143,9 +143,44 @@ html[dir="rtl"] .font-display {
   animation: hintPulse 900ms ease-in-out infinite;
 }
 
+@keyframes screenFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-screen-in {
+  animation: screenFadeIn 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+html.density-compact .game-section-gap {
+  gap: 0.75rem;
+}
+
+html.no-animations *,
+html.no-animations *::before,
+html.no-animations *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-region-pop,
-  .animate-hint-pulse {
+  .animate-hint-pulse,
+  .animate-screen-in {
     animation: none !important;
   }
 }
